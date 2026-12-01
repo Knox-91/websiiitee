@@ -38,21 +38,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 <div class="hint" id="hint">Move your cursor · tap for hearts</div>
 <script>
 /* ====== EDIT THESE ====== */
-const NAME="My Love";            // her name
+const NAME="Ritudi Tintudi";            // her name
 const FROM="Yours, always";      // your sign-off
 const WISHES=[
-  "You turn ordinary days into celebrations.",
-  "Your smile is my favourite place to get lost.",
-  "May this year love you as much as you love everyone around you.",
-  "Thank you for being my peace, my laughter, my home.",
-  "Here’s to more adventures, more late-night talks, and many more birthdays together.",
-  "I love you more than words, more than code, more than anything."
+  "You have a wonderful way of turning ordinary days into memorable celebrations.",
+  "Your smile has a way of bringing comfort and happiness to everyone around you.",
+  "May the year ahead bring you as much happiness, love, and kindness as you so generously share with others.",
+  "Thank you for being such a wonderful friend, bringing laughter, positivity, and comfort into my life.",
+  
 ];
 const LETTER=[
-  "Happy Birthday, my favourite person.",
-  "Today the world got the best thing it ever had — you. Every day with you feels softer, brighter and a little more like home.",
-  "I wish you endless smiles, dreams that come true, and a year as beautiful as you are. I’ll be right here for all of it.",
-  "I made this for you at 2 AM, because you deserve something that feels as special as you do."
+  "Happy Birthday to someone truly special !",
+  "Today is a celebration of the wonderful person you are and the happiness you bring to the lives of those around you. Every moment spent with you becomes a little more meaningful, brighter, and memorable.",
+  "I wish you endless reasons to smile, the courage to pursue your dreams, and a year filled with happiness, success, and beautiful experiences. May you always find support, joy, and countless reasons to feel proud of yourself. I'll always be cheering you on.",
+  "I put this together for you at 2 AM because I wanted to create something thoughtful and special for someone who genuinely deserves it. Hope it makes your day a little more memorable!"
 ];
 /* ======================== */
 const hearts=[];
@@ -66,7 +65,7 @@ function build(){
   dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
   cv.width=W*dpr;cv.height=H*dpr;
   const asp=img.width/img.height;
-  const AH=H*(W<700?0.58:0.64);let dh=AH,dw=dh*asp;if(dw>W*0.96){dw=W*0.96;dh=dw/asp}
+  const AH=H*(W<700?0.50:0.54);let dh=AH,dw=dh*asp;;if(dw>W*0.96){dw=W*0.96;dh=dw/asp}
   cellH=Math.max(5,Math.min(9,dh/150));const cw=cellH*0.6;R=Math.max(70,Math.min(W,H)*0.16);
   const cols=Math.floor(dw/cw),rows=Math.floor(dh/cellH);
   const o=document.createElement('canvas');o.width=cols;o.height=rows;
@@ -77,8 +76,8 @@ function build(){
     const i=(r*cols+c)*4;let b=d[i]/255;b=Math.pow(b,1.25);
     if(b<0.12)continue;
     const x=ox+c*cw,y=oy+r*cellH;
-    cells.push({x,y,dx:0,dy:0,vx:0,vy:0,b,k:Math.min(RAMP.length-1,Math.floor(b*RAMP.length)),
-      delay:(r/rows)*1.6+Math.random()*0.8,ph:Math.random()*6.28,hot:0});
+    cells.push({x,y,dx:(Math.random()-.5)*160,dy:-(60+Math.random()*H*0.7),vx:0,vy:0,fall:true,b,k:Math.min(RAMP.length-1,Math.floor(b*RAMP.length)),
+      delay:(r/rows)*2.4+Math.random()*1.0,ph:Math.random()*6.28,hot:0});
   }
   t0=performance.now();
 }
@@ -88,32 +87,35 @@ cv.addEventListener('pointerleave',()=>{m.on=false;m.x=m.y=-999});
 cv.addEventListener('pointerdown',e=>{const[x,y]=pos(e);burst(x,y);hint.style.opacity=0});
 function burst(x,y){for(let i=0;i<14;i++)hearts.push({x,y,vx:(Math.random()-.5)*2.4,vy:-1-Math.random()*2,life:1,s:10+Math.random()*14});for(const c of cells){const ax=c.x-x,ay=c.y-y,dist=Math.hypot(ax,ay);
   if(dist<R*2.2){const f=(1-dist/(R*2.2))*16/(dist||1);c.vx+=ax*f;c.vy+=ay*f;c.hot=1}}}
+cv.addEventListener('dblclick',()=>{if(img.complete)build()});
 addEventListener('resize',()=>{if(img.complete)build()});
 function frame(now){
   const t=(now-t0)/1000;
   let mx=m.x,my=m.y;
-  if(!m.on&&(!m.last||now-m.last>3000)&&t>3){ // idle ghost cursor
+  if(!m.on&&(!m.last||now-m.last>3000)&&t>6){ // idle ghost cursor
     mx=W/2+Math.sin(t*0.7)*W*0.22;my=H/2+Math.sin(t*1.1+1)*H*0.25;
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#050505';ctx.fillRect(0,0,W,H);
   ctx.font=(cellH*1.08)+'px ui-monospace,Menlo,Consolas,monospace';ctx.textBaseline='top';
   const R2=R*R;
   for(const c of cells){
+    const a=Math.max(0,Math.min(1,(t-c.delay)/0.2));if(a<=0)continue;
+    if(c.fall){c.vy+=0.55;c.dy+=c.vy;c.dx*=0.92;c.hot=0.6;
+      if(c.dy>=0){c.dy=0;if(c.vy>3)c.vy*=-0.28;else{c.fall=false;c.vy=0}}}
     const hx=c.x+c.dx,hy=c.y+c.dy,ax=hx-mx,ay=hy-my,d2=ax*ax+ay*ay;
-    if(d2<R2){const d=Math.sqrt(d2)||1,f=Math.pow(1-d/R,2)*2.2;
+    if(d2<R2&&!c.fall){const d=Math.sqrt(d2)||1,f=Math.pow(1-d/R,2)*2.2;
       c.vx+=ax/d*f+m.vx*0.02*(1-d/R);c.vy+=ay/d*f+m.vy*0.02*(1-d/R);c.hot=1}
-    c.vx+=-c.dx*0.055;c.vy+=-c.dy*0.055;c.vx*=0.88;c.vy*=0.88;c.dx+=c.vx;c.dy+=c.vy;
+    if(!c.fall){c.vx+=-c.dx*0.055;c.vy+=-c.dy*0.055;c.vx*=0.88;c.vy*=0.88;c.dx+=c.vx;c.dy+=c.vy}
     c.hot*=0.94;
-    const a=Math.max(0,Math.min(1,(t-c.delay)/0.7));if(a<=0)continue;
     const disp=Math.min(1,Math.hypot(c.dx,c.dy)/14);
     let k=c.k+Math.round(Math.sin(t*2.2+c.ph+c.x*0.03)*0.7);
-    if(disp>0.15&&Math.random()<disp)k=Math.floor(Math.random()*RAMP.length);
+    if(c.fall||(disp>0.15&&Math.random()<disp))k=Math.floor(Math.random()*RAMP.length);
     k=Math.max(1,Math.min(RAMP.length-1,k));
     const l=Math.min(255,Math.round((55+c.b*200)+c.hot*60));
     ctx.fillStyle=`rgba(${l},${l},${l},${a*(0.35+0.65*c.b)})`;
     ctx.fillText(RAMP[k],c.x+c.dx,c.y+c.dy);
   }
-  if(t>3.5&&Math.random()<0.07)hearts.push({x:Math.random()*W,y:H+10,vx:(Math.random()-.5)*.6,vy:-.8-Math.random(),life:1,s:10+Math.random()*12});
+  if(t>5.5&&Math.random()<0.07)hearts.push({x:Math.random()*W,y:H+10,vx:(Math.random()-.5)*.6,vy:-.8-Math.random(),life:1,s:10+Math.random()*12});
   for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.x+=h.vx+Math.sin(h.y*0.03)*0.3;h.y+=h.vy;h.life-=0.004;
     if(h.life<=0){hearts.splice(i,1);continue}
     ctx.font=h.s+'px sans-serif';ctx.fillStyle=`rgba(255,93,143,${h.life*0.8})`;ctx.fillText('♥',h.x,h.y)}
@@ -125,9 +127,9 @@ const $=id=>document.getElementById(id);
 $('nm').textContent=NAME;
 let wi=0;
 function showWish(){const w=$('wish');w.classList.remove('in');setTimeout(()=>{w.textContent=WISHES[wi++%WISHES.length];w.classList.add('in')},650)}
-setTimeout(()=>$('title').classList.add('in'),3200);
-setTimeout(()=>{showWish();setInterval(showWish,5200)},4300);
-setTimeout(()=>$('open').classList.add('in'),6000);
+setTimeout(()=>$('title').classList.add('in'),4800);
+setTimeout(()=>{showWish();setInterval(showWish,5200)},5800);
+setTimeout(()=>$('open').classList.add('in'),7500);
 $('lt').textContent='Dear '+NAME+',';
 LETTER.forEach(s=>{const p=document.createElement('p');p.textContent=s;$('lb').appendChild(p)});
 const sg=document.createElement('p');sg.textContent=FROM+' ♥';sg.style.color='#ff5d8f';$('lb').appendChild(sg);
